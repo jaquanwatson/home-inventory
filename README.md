@@ -10,6 +10,7 @@ what you own and where it is.
 
 - Next.js (App Router) + TypeScript, with server actions for mutations
 - SQLite via Drizzle ORM ([why](docs/adr/0001-sqlite-with-drizzle.md))
+- Photos on local disk, processed with sharp ([why](docs/adr/0002-photos-on-local-disk.md))
 - Tailwind CSS, mobile-first
 - Zod validation, Vitest unit tests
 
@@ -26,7 +27,23 @@ npm run dev
 
 Open http://localhost:3000.
 
-Data lives in `./data/` (git-ignored). Set `DATABASE_PATH` to use a different database file.
+Data lives in `./data/` (git-ignored). Optional environment variables:
+
+| Variable | Default | Purpose |
+| --- | --- | --- |
+| `DATABASE_PATH` | `./data/inventory.db` | SQLite database file |
+| `PHOTOS_DIR` | `./data/photos` | Where photos and thumbnails are stored |
+
+## Photos
+
+Adding an item starts with the camera. Each item can have item, receipt and label (serial/model sticker) photos.
+
+1. The phone resizes each photo to at most 2000px and re-encodes it as JPEG before upload (~10 MB → under 1 MB).
+2. The server checks type, size and the real image format, then uses sharp to write a 2000px copy and a 400px
+   thumbnail under random UUID names. All EXIF metadata, including GPS location, is removed.
+3. Photos are served by database id at `/photos/<id>` (`?size=thumb` for the thumbnail).
+
+"Save & add another" keeps the last-used location, so cataloging a whole room is quick.
 
 ## Scripts
 
