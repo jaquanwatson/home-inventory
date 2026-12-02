@@ -63,7 +63,7 @@ export default async function ItemDetailPage({ params }: { params: Promise<{ id:
 
   return (
     <article className="space-y-5">
-      <Link href={item.archivedAt ? "/items?archived=1" : "/items"} className="text-sm text-blue-600 hover:underline">
+      <Link href={item.archivedAt ? "/items?archived=1" : "/items"} className="inline-block text-sm text-blue-600 hover:underline">
         ← All items
       </Link>
 
