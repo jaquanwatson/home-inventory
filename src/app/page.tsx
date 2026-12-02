@@ -1,13 +1,30 @@
 import Link from "next/link";
 import { ItemList } from "@/components/item-list";
+import { TotalsTable, type TotalsRow } from "@/components/totals-table";
+import { itemSearchHref } from "@/lib/item-search";
 import { formatCents } from "@/lib/money";
-import { getInventoryStats, listRecentItems } from "@/server/items/queries";
+import { getInventoryStats, listRecentItems, totalsByCategory } from "@/server/items/queries";
+import { getLocationTree } from "@/server/locations/queries";
 
 export const dynamic = "force-dynamic";
 
 export default function HomePage() {
   const stats = getInventoryStats();
   const recent = listRecentItems(5);
+  const { roots, unassigned } = getLocationTree();
+
+  const byRoom: TotalsRow[] = roots
+    .filter((r) => r.total.count > 0)
+    .map((r) => ({ key: `l${r.id}`, label: r.name, href: itemSearchHref({ locationId: r.id }), ...r.total }))
+    .sort((a, b) => b.value - a.value);
+  if (unassigned.count > 0) byRoom.push({ key: "none", label: "No location", href: undefined, ...unassigned });
+
+  const byCategory: TotalsRow[] = totalsByCategory().map((c) => ({
+    key: `c${c.id}`,
+    label: c.name,
+    href: c.id != null ? itemSearchHref({ categoryId: c.id }) : undefined,
+    ...c,
+  }));
 
   return (
     <div className="space-y-6">
@@ -22,6 +39,9 @@ export default function HomePage() {
       >
         + Add item
       </Link>
+
+      <TotalsTable title="Value by room" rows={byRoom} total={stats.totalValue} />
+      <TotalsTable title="Value by category" rows={byCategory} total={stats.totalValue} />
 
       <section className="space-y-2">
         <div className="flex items-baseline justify-between">
