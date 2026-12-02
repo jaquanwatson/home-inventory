@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <!-- Home Inventory app icon: a house with a box on a blue tile. Source for scripts/generate-icons.ts -->
+  <rect width="512" height="512" rx="0" fill="#2563eb"/>
+  <path d="M256 104 92 236h44v172h240V236h44Z" fill="#fff"/>
+  <rect x="196" y="276" width="120" height="96" rx="8" fill="#2563eb"/>
+  <path d="M196 308h120" stroke="#fff" stroke-width="12"/>
+  <rect x="236" y="296" width="40" height="24" rx="4" fill="#fff"/>
+</svg>

@@ -4,7 +4,7 @@ import { verifySessionToken } from "@/server/auth/session";
 
 // Paths reachable without signing in: the login page, health check, and what the browser needs
 // to install the app (manifest, icons, service worker, offline page).
-const PUBLIC_PATHS = ["/login", "/healthz", "/manifest.webmanifest", "/sw.js", "/offline.html", "/favicon.ico"];
+const PUBLIC_PATHS = ["/login", "/healthz", "/manifest.webmanifest", "/sw.js", "/offline.html"];
 const PUBLIC_PREFIXES = ["/icons/"];
 
 export async function middleware(request: NextRequest) {
