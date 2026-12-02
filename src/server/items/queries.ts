@@ -1,8 +1,14 @@
 import "server-only";
-import { and, desc, eq, isNotNull, isNull, sql } from "drizzle-orm";
+import { and, asc, desc, eq, inArray, isNotNull, isNull, type SQL, sql } from "drizzle-orm";
 import { categories, db, items, locations, photos } from "@/server/db";
+import { itemsFts, toFtsQuery } from "@/server/db/fts";
+import { locationWithDescendants } from "@/server/locations/queries";
+import type { ItemSearch } from "@/lib/item-search";
 
-const itemWithNames = {
+/** Line value in cents: current value, falling back to purchase price, times quantity. */
+const valueSql = sql<number>`coalesce(${items.estValue}, ${items.purchasePrice}, 0) * ${items.quantity}`;
+
+const listFields = {
   id: items.id,
   name: items.name,
   brand: items.brand,
@@ -17,18 +23,62 @@ const itemWithNames = {
   primaryPhotoId: photos.id,
 };
 
-export type ItemListRow = Awaited<ReturnType<typeof listItems>>[number];
+export type ItemListRow = ReturnType<typeof searchItems>["rows"][number];
 
-export function listItems({ archived = false, limit }: { archived?: boolean; limit?: number } = {}) {
-  const query = db
-    .select(itemWithNames)
-    .from(items)
+export type SearchResult = {
+  rows: ItemListRow[];
+  hasMore: boolean;
+  totals: { count: number; quantity: number; value: number };
+};
+
+const ORDER_BY: Record<ItemSearch["sort"], SQL[]> = {
+  // bm25 is lower-is-better; weight name highest, notes lowest
+  relevance: [sql`bm25(items_fts, 10.0, 4.0, 4.0, 4.0, 1.0)`, desc(items.createdAt)],
+  newest: [desc(items.createdAt), desc(items.id)],
+  value: [desc(valueSql), sql`${items.name} collate nocase`],
+  name: [sql`${items.name} collate nocase`, asc(items.id)],
+};
+
+/** Search, filter and sort items for the list view, with totals for everything that matches. */
+export function searchItems(search: ItemSearch) {
+  const fts = toFtsQuery(search.q);
+  const conditions: SQL[] = [search.archived ? isNotNull(items.archivedAt) : isNull(items.archivedAt)];
+  if (search.categoryId) conditions.push(eq(items.categoryId, search.categoryId));
+  if (search.locationId) {
+    conditions.push(inArray(items.locationId, locationWithDescendants(search.locationId)));
+  }
+  if (fts) conditions.push(sql`items_fts MATCH ${fts}`);
+  const where = and(...conditions);
+
+  const filtered = <T extends Parameters<typeof db.select>[0] & object>(fields: T) => {
+    const query = db.select(fields).from(items).$dynamic();
+    return fts ? query.innerJoin(itemsFts, eq(itemsFts.rowid, items.id)) : query;
+  };
+
+  const sort = search.sort === "relevance" && !fts ? "newest" : search.sort;
+  const rows = filtered(listFields)
     .leftJoin(categories, eq(items.categoryId, categories.id))
     .leftJoin(locations, eq(items.locationId, locations.id))
     .leftJoin(photos, and(eq(photos.itemId, items.id), eq(photos.isPrimary, true)))
-    .where(archived ? isNotNull(items.archivedAt) : isNull(items.archivedAt))
-    .orderBy(desc(items.createdAt), desc(items.id));
-  return limit ? query.limit(limit).all() : query.all();
+    .where(where)
+    .orderBy(...ORDER_BY[sort])
+    .limit(search.limit + 1)
+    .all();
+
+  const totals = filtered({
+    count: sql<number>`count(*)`,
+    quantity: sql<number>`coalesce(sum(${items.quantity}), 0)`,
+    value: sql<number>`coalesce(sum(${valueSql}), 0)`,
+  })
+    .where(where)
+    .get() ?? { count: 0, quantity: 0, value: 0 };
+
+  return { rows: rows.slice(0, search.limit), hasMore: rows.length > search.limit, totals };
+}
+
+/** Most recently added active items, for the home page. */
+export function listRecentItems(limit = 5) {
+  return searchItems({ q: "", archived: false, sort: "newest", limit }).rows;
 }
 
 export function getItem(id: number) {
@@ -43,12 +93,12 @@ export function getItem(id: number) {
   });
 }
 
-/** Totals across active (non-archived) items. Value uses est_value, falling back to purchase_price. */
+/** Totals across active (non-archived) items. */
 export function getInventoryStats() {
   const row = db
     .select({
       itemCount: sql<number>`count(*)`,
-      totalValue: sql<number>`coalesce(sum(coalesce(${items.estValue}, ${items.purchasePrice}, 0) * ${items.quantity}), 0)`,
+      totalValue: sql<number>`coalesce(sum(${valueSql}), 0)`,
     })
     .from(items)
     .where(isNull(items.archivedAt))
@@ -58,24 +108,6 @@ export function getInventoryStats() {
 
 export function listCategories() {
   return db.select().from(categories).orderBy(categories.name).all();
-}
-
-export type LocationOption = { id: number; label: string };
-
-/** All locations as flat options with their full path, e.g. "Garage › Bin 3". */
-export function listLocationOptions(): LocationOption[] {
-  const all = db.select().from(locations).all();
-  const byId = new Map(all.map((l) => [l.id, l]));
-  const pathOf = (id: number, seen = new Set<number>()): string => {
-    const loc = byId.get(id);
-    if (!loc) return "";
-    if (loc.parentId == null || seen.has(id)) return loc.name;
-    seen.add(id);
-    return `${pathOf(loc.parentId, seen)} › ${loc.name}`;
-  };
-  return all
-    .map((l) => ({ id: l.id, label: pathOf(l.id) }))
-    .sort((a, b) => a.label.localeCompare(b.label));
 }
 
 export function categoryExists(id: number) {
