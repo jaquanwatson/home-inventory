@@ -13,7 +13,7 @@ export function PhotoCarousel({ photos, alt }: { photos: Photo[]; alt: string })
           href={photoUrl(p.id)}
           target="_blank"
           rel="noopener"
-          className="relative w-[85%] shrink-0 snap-center overflow-hidden rounded-xl bg-slate-200 sm:w-[60%] dark:bg-slate-800"
+          className={`relative shrink-0 snap-center overflow-hidden rounded-xl bg-slate-200 dark:bg-slate-800 ${photos.length === 1 ? "w-full" : "w-[85%] sm:w-[60%]"}`}
         >
           {/* eslint-disable-next-line @next/next/no-img-element -- served by our own route */}
           <img
