@@ -1,4 +1,5 @@
 import { notFound } from "next/navigation";
+import { ExistingPhotos } from "@/components/existing-photos";
 import { ItemForm } from "@/components/item-form";
 import { centsToInput } from "@/lib/money";
 import { updateItem } from "@/server/items/actions";
@@ -33,6 +34,7 @@ export default async function EditItemPage({ params }: { params: Promise<{ id: s
   return (
     <div className="space-y-4">
       <h1 className="text-xl font-semibold">Edit {item.name}</h1>
+      <ExistingPhotos photos={item.photos} />
       <ItemForm
         action={updateItem.bind(null, item.id)}
         categories={listCategories().map((c) => ({ id: c.id, label: c.name }))}

@@ -24,3 +24,11 @@ export function itemValueCents(item: {
 }): number {
   return (item.estValue ?? item.purchasePrice ?? 0) * item.quantity;
 }
+
+/** Cookie holding the last location used when adding an item, so batch-adding one room is fast. */
+export const LAST_LOCATION_COOKIE = "lastLocationId";
+
+/** URL of a stored photo, served by src/app/photos/[id]/route.ts. */
+export function photoUrl(photoId: number, size: "full" | "thumb" = "full") {
+  return size === "thumb" ? `/photos/${photoId}?size=thumb` : `/photos/${photoId}`;
+}

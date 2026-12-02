@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { itemValueCents } from "@/lib/items";
+import { itemValueCents, photoUrl } from "@/lib/items";
 import { formatCents } from "@/lib/money";
 import type { ItemListRow } from "@/server/items/queries";
 
@@ -12,6 +12,12 @@ export function ItemList({ items, empty }: { items: ItemListRow[]; empty: React.
       {items.map((item) => (
         <li key={item.id}>
           <Link href={`/items/${item.id}`} className="flex items-center gap-3 px-4 py-3 hover:bg-slate-50 dark:hover:bg-slate-800">
+            <div className="size-12 shrink-0 overflow-hidden rounded-md bg-slate-200 dark:bg-slate-800">
+              {item.primaryPhotoId != null && (
+                // eslint-disable-next-line @next/next/no-img-element -- served by our own route
+                <img src={photoUrl(item.primaryPhotoId, "thumb")} alt="" loading="lazy" className="size-full object-cover" />
+              )}
+            </div>
             <div className="min-w-0 flex-1">
               <p className="truncate font-medium">
                 {item.name}

@@ -1,6 +1,6 @@
 import "server-only";
 import { and, desc, eq, isNotNull, isNull, sql } from "drizzle-orm";
-import { categories, db, items, locations } from "@/server/db";
+import { categories, db, items, locations, photos } from "@/server/db";
 
 const itemWithNames = {
   id: items.id,
@@ -14,6 +14,7 @@ const itemWithNames = {
   createdAt: items.createdAt,
   categoryName: categories.name,
   locationName: locations.name,
+  primaryPhotoId: photos.id,
 };
 
 export type ItemListRow = Awaited<ReturnType<typeof listItems>>[number];
@@ -24,6 +25,7 @@ export function listItems({ archived = false, limit }: { archived?: boolean; lim
     .from(items)
     .leftJoin(categories, eq(items.categoryId, categories.id))
     .leftJoin(locations, eq(items.locationId, locations.id))
+    .leftJoin(photos, and(eq(photos.itemId, items.id), eq(photos.isPrimary, true)))
     .where(archived ? isNotNull(items.archivedAt) : isNull(items.archivedAt))
     .orderBy(desc(items.createdAt), desc(items.id));
   return limit ? query.limit(limit).all() : query.all();
@@ -32,7 +34,12 @@ export function listItems({ archived = false, limit }: { archived?: boolean; lim
 export function getItem(id: number) {
   return db.query.items.findFirst({
     where: eq(items.id, id),
-    with: { category: true, location: true },
+    with: {
+      category: true,
+      location: true,
+      // primary photo first, then in the order they were added
+      photos: { orderBy: (p, { asc, desc }) => [desc(p.isPrimary), asc(p.createdAt), asc(p.id)] },
+    },
   });
 }
 
