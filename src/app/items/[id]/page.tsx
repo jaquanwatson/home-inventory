@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { DeleteItemButton } from "@/components/delete-item-button";
+import { PhotoCarousel } from "@/components/photo-carousel";
 import { itemValueCents } from "@/lib/items";
 import { formatCents } from "@/lib/money";
 import { archiveItem, unarchiveItem } from "@/server/items/actions";
@@ -36,6 +37,8 @@ export default async function ItemDetailPage({ params }: { params: Promise<{ id:
           Archived on {item.archivedAt.toLocaleDateString()}
         </p>
       )}
+
+      <PhotoCarousel photos={item.photos} alt={item.name} />
 
       <header>
         <h1 className="text-2xl font-semibold">{item.name}</h1>
