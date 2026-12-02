@@ -1,5 +1,8 @@
 import "server-only";
-import { db, type Location, locations } from "@/server/db";
+import { eq, isNull } from "drizzle-orm";
+import { db, items, type Location, locations } from "@/server/db";
+import { emptyTotals, itemTotalsSql, type Totals } from "@/server/db/expressions";
+import { buildLocationTree } from "./tree";
 
 export type LocationOption = { id: number; label: string };
 
@@ -55,4 +58,33 @@ export function getLocationPath(id: number): Location[] {
 /** The location's id plus the ids of everything nested inside it. */
 export function locationWithDescendants(id: number): number[] {
   return loadTree().descendants(id);
+}
+
+/** The full location tree with item totals (active items only), plus totals for unassigned items. */
+export function getLocationTree() {
+  const rows = db
+    .select({ id: locations.id, name: locations.name, parentId: locations.parentId })
+    .from(locations)
+    .all();
+  const stats = db
+    .select({ locationId: items.locationId, ...itemTotalsSql })
+    .from(items)
+    .where(isNull(items.archivedAt))
+    .groupBy(items.locationId)
+    .all();
+  const totalsById = new Map<number, Totals>();
+  let unassigned = emptyTotals();
+  for (const { locationId, ...t } of stats) {
+    if (locationId == null) unassigned = t;
+    else totalsById.set(locationId, t);
+  }
+  return { roots: buildLocationTree(rows, totalsById), unassigned };
+}
+
+export function getLocation(id: number) {
+  return db.select().from(locations).where(eq(locations.id, id)).get();
+}
+
+export function hasChildLocations(id: number) {
+  return !!db.select({ id: locations.id }).from(locations).where(eq(locations.parentId, id)).get();
 }

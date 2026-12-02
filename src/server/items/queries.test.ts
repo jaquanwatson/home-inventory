@@ -12,7 +12,8 @@ process.env.DATABASE_PATH = path.join(dir, "test.db");
 
 // Imported after DATABASE_PATH is set so the shared connection uses the temp database.
 const { db, items, categories, locations } = await import("@/server/db");
-const { searchItems } = await import("./queries");
+const { searchItems, totalsByCategory } = await import("./queries");
+const { getLocationTree } = await import("@/server/locations/queries");
 
 const ids: Record<string, number> = {};
 const base: ItemSearch = { q: "", archived: false, sort: "newest", limit: 60 };
@@ -109,5 +110,29 @@ describe("searchItems", () => {
 
   it("treats punctuation-only searches as no search", () => {
     expect(names({ q: '"*' })).toHaveLength(3);
+  });
+});
+
+describe("totals", () => {
+  it("totals active items by category, highest value first", () => {
+    expect(totalsByCategory().map((c) => [c.name, c.count, c.value])).toEqual([
+      ["Electronics", 1, 30000],
+      ["Tools", 2, 25000],
+    ]);
+  });
+
+  it("groups items with no category as Uncategorized", () => {
+    const id = db.insert(items).values({ name: "Mystery box", estValue: 100 }).returning().get().id;
+    expect(totalsByCategory().at(-1)).toMatchObject({ id: null, name: "Uncategorized", count: 1, value: 100 });
+    const { unassigned } = getLocationTree();
+    expect(unassigned).toEqual({ count: 1, quantity: 1, value: 100 });
+    db.delete(items).where(eq(items.id, id)).run();
+  });
+
+  it("rolls location totals up the tree, ignoring archived items", () => {
+    const { roots } = getLocationTree();
+    const byName = Object.fromEntries(roots.map((r) => [r.name, r.total]));
+    expect(byName.Garage).toEqual({ count: 2, quantity: 4, value: 25000 });
+    expect(byName.Office).toEqual({ count: 1, quantity: 1, value: 30000 }); // archived phone excluded
   });
 });
