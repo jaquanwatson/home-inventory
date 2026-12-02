@@ -17,6 +17,7 @@
     "test:watch": "vitest"
   },
   "dependencies": {
+    "archiver": "^8.0.0",
     "better-sqlite3": "^13.2.0",
     "drizzle-orm": "^0.45.4",
     "next": "15.5.29",
@@ -29,6 +30,7 @@
   "devDependencies": {
     "@eslint/eslintrc": "^3",
     "@tailwindcss/postcss": "^4",
+    "@types/archiver": "^8.0.0",
     "@types/better-sqlite3": "^9.6.0",
     "@types/node": "^22.20.7",
     "@types/react": "^19",
