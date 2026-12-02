@@ -40,6 +40,10 @@ export default function HomePage() {
         + Add item
       </Link>
 
+      <Link href="/export" className="block text-center text-sm text-blue-600 hover:underline">
+        Export for insurance (spreadsheet + photos)
+      </Link>
+
       <TotalsTable title="Value by room" rows={byRoom} total={stats.totalValue} />
       <TotalsTable title="Value by category" rows={byCategory} total={stats.totalValue} />
 
