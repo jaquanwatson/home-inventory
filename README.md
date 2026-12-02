@@ -45,6 +45,19 @@ Adding an item starts with the camera. Each item can have item, receipt and labe
 
 "Save & add another" keeps the last-used location, so cataloging a whole room is quick.
 
+## Finding things
+
+The item list is a thumbnail grid with live search, filters and sorting. All of it lives in the URL,
+so any view can be bookmarked and the Back button works.
+
+- **Search** uses SQLite FTS5 over name, brand, model, serial number and notes. Every word must
+  match as a prefix (`son wh` finds "Sony WH-1000XM5"), and results rank name matches highest.
+  The index is kept in sync by triggers (`drizzle/0001_items_fts.sql`).
+- **Filters:** room or container (a room includes the closets and bins inside it), category,
+  and active vs archived.
+- **Sort:** best match, newest, highest value, or name.
+- The total count and value of the matching items appear above the results.
+
 ## Scripts
 
 | Script | What it does |
