@@ -3,7 +3,8 @@ import { ExistingPhotos } from "@/components/existing-photos";
 import { ItemForm } from "@/components/item-form";
 import { centsToInput } from "@/lib/money";
 import { updateItem } from "@/server/items/actions";
-import { getItem, listCategories, listLocationOptions } from "@/server/items/queries";
+import { getItem, listCategories } from "@/server/items/queries";
+import { listLocationOptions } from "@/server/locations/queries";
 import { parseIdParam } from "../parse-id";
 
 export const dynamic = "force-dynamic";

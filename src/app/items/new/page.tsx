@@ -3,7 +3,8 @@ import { cookies } from "next/headers";
 import { ItemForm } from "@/components/item-form";
 import { LAST_LOCATION_COOKIE } from "@/lib/items";
 import { createItem } from "@/server/items/actions";
-import { getItem, listCategories, listLocationOptions } from "@/server/items/queries";
+import { getItem, listCategories } from "@/server/items/queries";
+import { listLocationOptions } from "@/server/locations/queries";
 import { parseIdParam } from "../[id]/parse-id";
 
 export const dynamic = "force-dynamic";

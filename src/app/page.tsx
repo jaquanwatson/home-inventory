@@ -1,13 +1,13 @@
 import Link from "next/link";
 import { ItemList } from "@/components/item-list";
 import { formatCents } from "@/lib/money";
-import { getInventoryStats, listItems } from "@/server/items/queries";
+import { getInventoryStats, listRecentItems } from "@/server/items/queries";
 
 export const dynamic = "force-dynamic";
 
 export default function HomePage() {
   const stats = getInventoryStats();
-  const recent = listItems({ limit: 5 });
+  const recent = listRecentItems(5);
 
   return (
     <div className="space-y-6">
