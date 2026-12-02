@@ -1,16 +1,14 @@
-// Seeds the default categories (idempotent).
+// Applies migrations and seeds the default categories (idempotent).
 // `npm run db:seed -- --demo` also adds FAKE locations and items for development and screenshots.
 import { createDb } from "../src/server/db/connection";
 import { categories, items, locations } from "../src/server/db/schema";
+import { setupDatabase } from "../src/server/db/setup";
 import { DEFAULT_CATEGORIES } from "../src/lib/items";
 
 const db = createDb();
 const withDemo = process.argv.includes("--demo");
 
-db.insert(categories)
-  .values(DEFAULT_CATEGORIES.map((name) => ({ name })))
-  .onConflictDoNothing()
-  .run();
+setupDatabase(db, "./drizzle");
 console.log(`Categories: ${DEFAULT_CATEGORIES.join(", ")}`);
 
 if (withDemo) {
