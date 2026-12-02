@@ -1,12 +1,10 @@
 import "server-only";
 import { and, asc, desc, eq, inArray, isNotNull, isNull, type SQL, sql } from "drizzle-orm";
 import { categories, db, items, locations, photos } from "@/server/db";
+import { emptyTotals, itemTotalsSql, itemValueSql as valueSql, type Totals } from "@/server/db/expressions";
 import { itemsFts, toFtsQuery } from "@/server/db/fts";
 import { locationWithDescendants } from "@/server/locations/queries";
 import type { ItemSearch } from "@/lib/item-search";
-
-/** Line value in cents: current value, falling back to purchase price, times quantity. */
-const valueSql = sql<number>`coalesce(${items.estValue}, ${items.purchasePrice}, 0) * ${items.quantity}`;
 
 const listFields = {
   id: items.id,
@@ -28,7 +26,7 @@ export type ItemListRow = ReturnType<typeof searchItems>["rows"][number];
 export type SearchResult = {
   rows: ItemListRow[];
   hasMore: boolean;
-  totals: { count: number; quantity: number; value: number };
+  totals: Totals;
 };
 
 const ORDER_BY: Record<ItemSearch["sort"], SQL[]> = {
@@ -65,13 +63,7 @@ export function searchItems(search: ItemSearch) {
     .limit(search.limit + 1)
     .all();
 
-  const totals = filtered({
-    count: sql<number>`count(*)`,
-    quantity: sql<number>`coalesce(sum(${items.quantity}), 0)`,
-    value: sql<number>`coalesce(sum(${valueSql}), 0)`,
-  })
-    .where(where)
-    .get() ?? { count: 0, quantity: 0, value: 0 };
+  const totals = filtered(itemTotalsSql).where(where).get() ?? emptyTotals();
 
   return { rows: rows.slice(0, search.limit), hasMore: rows.length > search.limit, totals };
 }
@@ -104,6 +96,20 @@ export function getInventoryStats() {
     .where(isNull(items.archivedAt))
     .get();
   return row ?? { itemCount: 0, totalValue: 0 };
+}
+
+export type CategoryTotal = Totals & { id: number | null; name: string };
+
+/** Active item totals per category, highest value first. Uncategorized items are grouped as id null. */
+export function totalsByCategory(): CategoryTotal[] {
+  return db
+    .select({ id: items.categoryId, name: sql<string>`coalesce(${categories.name}, 'Uncategorized')`, ...itemTotalsSql })
+    .from(items)
+    .leftJoin(categories, eq(items.categoryId, categories.id))
+    .where(isNull(items.archivedAt))
+    .groupBy(items.categoryId)
+    .all()
+    .sort((a, b) => b.value - a.value || a.name.localeCompare(b.name));
 }
 
 export function listCategories() {

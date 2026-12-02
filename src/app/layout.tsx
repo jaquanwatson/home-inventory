@@ -17,12 +17,15 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
     <html lang="en">
       <body className="min-h-dvh font-sans antialiased">
         <header className="sticky top-0 z-10 border-b border-slate-200 bg-background/90 backdrop-blur dark:border-slate-800">
-          <nav className="mx-auto flex max-w-3xl items-center gap-4 px-4 py-3">
+          <nav className="mx-auto flex max-w-3xl items-center gap-3 px-4 py-3 sm:gap-4">
             <Link href="/" className="font-semibold">
               Home Inventory
             </Link>
             <Link href="/items" className="text-sm text-slate-600 hover:underline dark:text-slate-300">
               Items
+            </Link>
+            <Link href="/locations" className="text-sm text-slate-600 hover:underline dark:text-slate-300">
+              Locations
             </Link>
             <Link
               href="/items/new"
