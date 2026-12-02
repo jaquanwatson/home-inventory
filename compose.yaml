@@ -1,0 +1,53 @@
+# Home Inventory: app + Tailscale (HTTPS on your tailnet) + nightly backups.
+# Setup: cp .env.example .env, fill it in, then: docker compose up -d --build
+# The app is never published on a host port; it's reachable only at https://<TS_HOSTNAME>.<tailnet>.ts.net
+
+name: home-inventory
+
+services:
+  tailscale:
+    image: tailscale/tailscale:stable # pin a version (e.g. tailscale/tailscale:v1.x.y) for reproducible deploys
+    hostname: ${TS_HOSTNAME:-inventory}
+    environment:
+      TS_AUTHKEY: ${TS_AUTHKEY:?Set TS_AUTHKEY in .env}
+      TS_STATE_DIR: /var/lib/tailscale
+      TS_SERVE_CONFIG: /config/serve.json # HTTPS on :443 -> app on 127.0.0.1:3000
+    volumes:
+      - tailscale-state:/var/lib/tailscale
+      - ./tailscale:/config:ro
+    devices:
+      - /dev/net/tun:/dev/net/tun
+    cap_add:
+      - net_admin
+    restart: unless-stopped
+
+  app:
+    build: .
+    image: home-inventory:latest
+    # Share the Tailscale container's network: the app has no ports of its own on the host or LAN.
+    network_mode: service:tailscale
+    depends_on:
+      - tailscale
+    environment:
+      APP_PASSWORD: ${APP_PASSWORD:?Set APP_PASSWORD in .env}
+      SESSION_SECRET: ${SESSION_SECRET:?Set SESSION_SECRET in .env}
+      TZ: ${TZ:-UTC}
+      HOSTNAME: 127.0.0.1 # only Tailscale Serve (in the same network namespace) can reach it
+    volumes:
+      - ./data:/app/data
+    restart: unless-stopped
+
+  backup:
+    build: ./docker/backup
+    environment:
+      TZ: ${TZ:-UTC}
+      BACKUP_SCHEDULE: ${BACKUP_SCHEDULE:-30 3 * * *}
+      KEEP_DAYS: ${KEEP_DAYS:-30}
+    volumes:
+      - ./data:/data
+      # Point BACKUP_DIR at a different disk or a NAS mount, not the same drive as ./data.
+      - ${BACKUP_DIR:-./backups}:/backup
+    restart: unless-stopped
+
+volumes:
+  tailscale-state:
