@@ -1,36 +1,60 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Home Inventory
 
-## Getting Started
+A self-hosted app for cataloging everything in your home (clothes, shoes, electronics and more)
+with photos, locations and values. Built for renter's insurance documentation and for knowing
+what you own and where it is.
 
-First, run the development server:
+> Work in progress. Screenshots and deployment docs are coming.
+
+## Stack
+
+- Next.js (App Router) + TypeScript, with server actions for mutations
+- SQLite via Drizzle ORM ([why](docs/adr/0001-sqlite-with-drizzle.md))
+- Tailwind CSS, mobile-first
+- Zod validation, Vitest unit tests
+
+## Getting started
+
+Requires Node.js 22+.
 
 ```bash
+npm install
+npm run db:setup          # apply migrations and seed default categories
+npm run db:seed -- --demo # optional: add fake demo items
 npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Open http://localhost:3000.
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+Data lives in `./data/` (git-ignored). Set `DATABASE_PATH` to use a different database file.
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+## Scripts
 
-## Learn More
+| Script | What it does |
+| --- | --- |
+| `npm run dev` | Start the dev server |
+| `npm run build` / `npm start` | Production build / server |
+| `npm test` | Unit tests (Vitest) |
+| `npm run lint` / `npm run typecheck` | ESLint / TypeScript checks |
+| `npm run db:generate` | Generate a migration after changing `src/server/db/schema.ts` |
+| `npm run db:migrate` | Apply pending migrations |
+| `npm run db:seed` | Seed default categories (`-- --demo` adds fake data) |
+| `npm run db:studio` | Browse the database with Drizzle Studio |
 
-To learn more about Next.js, take a look at the following resources:
+## Project layout
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+```
+drizzle/            SQL migrations (committed)
+docs/adr/           Architecture decision records
+scripts/            migrate and seed CLIs
+src/app/            routes and pages
+src/components/     UI components
+src/lib/            shared helpers (money, item constants)
+src/server/         server-only code: database, queries, server actions, validation
+```
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+## Conventions
 
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+- Money is stored as integer cents.
+- Items are soft-deleted (archived) first and can only be permanently deleted once archived.
+- Real inventory data, photos and serial numbers never get committed; `data/` is git-ignored.
