@@ -65,6 +65,19 @@ the item count and value of each one, including everything nested inside it, and
 rename, move and delete locations. Deleting a location never deletes items; they just lose their
 location. The home page breaks total value down by room and by category.
 
+## Export for an insurance claim
+
+The Export page (linked from home) downloads:
+
+- **Everything (.zip):** `README.txt` (a summary with totals), `items.csv`, and every photo in
+  `photos/<id>-<name>/item-1.jpg`, `receipt-1.jpg`, `label-1.jpg`. The zip is streamed, so it
+  works with thousands of photos.
+- **Spreadsheet only (.csv):** one row per item, grouped by location, prices in dollars, with
+  the photo files for each row. It opens cleanly in Excel, Numbers and Google Sheets. Text that
+  would run as a spreadsheet formula is escaped.
+
+Archived items can be included. Exports contain serial numbers, so keep them somewhere private.
+
 ## Scripts
 
 | Script | What it does |
