@@ -58,6 +58,13 @@ so any view can be bookmarked and the Back button works.
 - **Sort:** best match, newest, highest value, or name.
 - The total count and value of the matching items appear above the results.
 
+## Locations and totals
+
+Locations form a tree: room > closet > shelf or bin, as deep as you like. The Locations page shows
+the item count and value of each one, including everything nested inside it, and lets you add,
+rename, move and delete locations. Deleting a location never deletes items; they just lose their
+location. The home page breaks total value down by room and by category.
+
 ## Scripts
 
 | Script | What it does |
